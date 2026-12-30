@@ -36,3 +36,6 @@ code { background: #e6efea; padding: 2px 5px; border-radius: 4px; }
 .recovery-card { border: 1px solid #bad2c2; background: #f3f9f5; border-radius: 12px; padding: 16px; }
 .recovery-card h3 { margin: 0; color: #1a5d49; font-size: 1rem; }
 .recovery-card p { margin-bottom: 0; }
+
+.recovery-card button { font: inherit; margin: 8px 8px 0 0; padding: 6px 10px; cursor: pointer; }
+.recovery-card button:disabled { cursor: default; opacity: .5; }

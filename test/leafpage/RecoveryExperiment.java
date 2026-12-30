@@ -34,7 +34,8 @@ public final class RecoveryExperiment {
                 String raw0 = value(raw);
                 check(raw0.equals(i == 0 ? "old" : "new"), "raw page 0");
                 int root; String page0; String page1;
-                try (PageStore s = PageStore.open(dir)) {
+                List<PageStore.RecoveryEvent> events = new ArrayList<>();
+                try (PageStore s = PageStore.open(dir, events::add)) {
                     root = s.root(); page0 = value(s.read(0));
                     if (root == 1) page1 = value(s.read(1)); else {
                         try { s.read(1); throw new AssertionError("unexpected page 1"); }
@@ -42,11 +43,31 @@ public final class RecoveryExperiment {
                     }
                 }
                 check(root == i && page0.equals(i == 0 ? "old" : "new") && page1.equals(i == 0 ? "absent" : "root"), "recovery");
+                List<String> actual = events.stream().map(e -> e.action() + ":" + e.page() + ":" + e.root()).toList();
+                List<String> expected = i == 0
+                    ? List.of("page:0:0", "root:-1:0", "truncate:-1:0", "force:-1:0")
+                    : List.of("page:0:0", "root:-1:0", "page:0:1", "page:1:1", "root:-1:1", "force:-1:1");
+                check(actual.equals(expected), "recovery event order: " + actual);
+                check(value(events.get(0).image()).equals("old"), "old replay image");
+                if (i == 1) check(value(events.get(2).image()).equals("new") && value(events.get(3).image()).equals("root"), "new replay images");
                 long recovered = Files.size(dir.resolve("pages.wal"));
                 if (i == 0) check(recovered == before && after > before, "short tail truncation");
                 else check(recovered == after && after > before, "complete frame retained");
                 if (i > 0) out.append(',');
-                out.append("{\"hook\":\"").append(hooks[i]).append("\",\"walBefore\":").append(before).append(",\"walAtHalt\":").append(after).append(",\"walAfter\":").append(recovered).append(",\"raw0\":\"").append(raw0).append("\",\"raw1\":\"absent\",\"root\":").append(root).append(",\"page0\":\"").append(page0).append("\",\"page1\":\"").append(page1).append("\"}");
+                out.append("{\"hook\":\"").append(hooks[i]).append("\",\"walBefore\":").append(before).append(",\"walAtHalt\":").append(after).append(",\"walAfter\":").append(recovered).append(",\"raw0\":\"").append(raw0).append("\",\"raw1\":\"absent\",\"root\":").append(root).append(",\"page0\":\"").append(page0).append("\",\"page1\":\"").append(page1).append("\",\"events\":[");
+                for (int j = 0; j < events.size(); j++) {
+                    PageStore.RecoveryEvent e = events.get(j);
+                    if (j > 0) out.append(',');
+                    String label = switch (e.action()) {
+                        case "page" -> "Redo page #" + e.page() + " = " + value(e.image()) + " from frame at WAL byte " + e.offset();
+                        case "root" -> "Set recovered root to #" + e.root() + " from frame at WAL byte " + e.offset();
+                        case "truncate" -> "Truncate incomplete WAL tail at byte " + e.offset();
+                        case "force" -> "Force page file (recovered root #" + e.root() + ")";
+                        default -> throw new AssertionError("unexpected event");
+                    };
+                    out.append('\"').append(label).append('\"');
+                }
+                out.append("]}");
             }
             out.append("];\n"); Files.writeString(Path.of(args[0]), out);
             System.out.println("PASS recovery experiment: two process halts, raw pages and reopened state");

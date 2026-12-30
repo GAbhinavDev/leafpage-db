@@ -56,5 +56,17 @@ for (const observation of window.RECOVERY_RUN) {
   const after = document.createElement('p');
   after.textContent = 'After reopen — WAL ' + observation.walAfter + ' bytes; root #' + observation.root + ', page #0 = ' + observation.page0 + ', #1 = ' + observation.page1 + '.';
   card.append(after);
+  const status = document.createElement('p'); status.setAttribute('aria-live', 'polite');
+  const controls = document.createElement('div');
+  const previous = document.createElement('button'); previous.type = 'button'; previous.textContent = 'Previous';
+  const next = document.createElement('button'); next.type = 'button'; next.textContent = 'Next';
+  let step = 0;
+  function showStep() {
+    status.textContent = 'Recovery action ' + (step + 1) + ' / ' + observation.events.length + ': ' + observation.events[step];
+    previous.disabled = step === 0; next.disabled = step === observation.events.length - 1;
+  }
+  previous.addEventListener('click', () => { if (step > 0) { step--; showStep(); } });
+  next.addEventListener('click', () => { if (step < observation.events.length - 1) { step++; showStep(); } });
+  controls.append(previous, next); card.append(controls, status); showStep();
   byId('recovery').append(card);
 }

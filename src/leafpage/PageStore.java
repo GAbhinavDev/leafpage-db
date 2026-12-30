@@ -11,6 +11,11 @@ import static java.nio.file.StandardOpenOption.*;
 /** Single-writer redo store. The complete WAL is authoritative; no checkpoint yet. */
 public final class PageStore implements AutoCloseable {
     public interface Hook { void at(String point); }
+    record RecoveryEvent(String action, long offset, int page, int root, byte[] image) {
+        RecoveryEvent { image = image == null ? null : image.clone(); }
+        @Override public byte[] image() { return image == null ? null : image.clone(); }
+    }
+    interface RecoveryHook { void at(RecoveryEvent event); }
     private static final Set<Path> OPEN = new HashSet<>();
     private static final int HEADER = 20, SIZE = 4096, MAX_PAGE = 1_000_000;
     private final Path directory;
@@ -22,7 +27,8 @@ public final class PageStore implements AutoCloseable {
     private boolean closed, poisoned;
     private PageStore(Path directory) { this.directory = directory; }
 
-    public static PageStore open(Path path) throws IOException {
+    public static PageStore open(Path path) throws IOException { return open(path, null); }
+    static PageStore open(Path path, RecoveryHook hook) throws IOException {
         Path directory = Files.createDirectories(path.toAbsolutePath().normalize()).toRealPath();
         synchronized (OPEN) {
             if (!OPEN.add(directory)) throw new IOException("store already open");
@@ -34,7 +40,7 @@ public final class PageStore implements AutoCloseable {
             catch (OverlappingFileLockException e) { throw new IOException("store locked", e); }
             if (s.lock == null) throw new IOException("store locked");
             s.pages = FileChannel.open(directory.resolve("pages.dat"), CREATE, READ, WRITE);
-            s.recover();
+            s.recover(hook);
             return s;
         } catch (IOException | RuntimeException e) {
             try { s.close(); } catch (IOException close) { e.addSuppressed(close); }
@@ -84,16 +90,16 @@ public final class PageStore implements AutoCloseable {
             throw e;
         }
     }
-    private void recover() throws IOException {
+    private void recover(RecoveryHook hook) throws IOException {
         long offset = 0, size = wal.size();
         while (offset < size) {
             long remaining = size - offset;
-            if (remaining < HEADER) { truncateTail(offset); break; }
+            if (remaining < HEADER) { truncateTail(offset); if (hook != null) hook.at(new RecoveryEvent("truncate", offset, -1, root, null)); break; }
             byte[] header = readFully(wal, offset, HEADER);
             final int length;
             try { length = WalFrame.expectedLength(header); }
             catch (IllegalArgumentException e) { throw new IOException("corrupt WAL header at " + offset, e); }
-            if (remaining < length) { truncateTail(offset); break; }
+            if (remaining < length) { truncateTail(offset); if (hook != null) hook.at(new RecoveryEvent("truncate", offset, -1, root, null)); break; }
             final WalFrame.Frame frame;
             try {
                 frame = WalFrame.decode(readFully(wal, offset, length));
@@ -104,11 +110,14 @@ public final class PageStore implements AutoCloseable {
             for (WalFrame.Update update : frame.updates()) {
                 writeFully(pages, (long) update.id() * SIZE, update.image());
                 known.add(update.id());
+                if (hook != null) hook.at(new RecoveryEvent("page", offset, update.id(), frame.root(), update.image()));
             }
             root = frame.root(); generation++;
+            if (hook != null) hook.at(new RecoveryEvent("root", offset, -1, root, null));
             offset += length;
         }
         pages.force(true);
+        if (hook != null) hook.at(new RecoveryEvent("force", -1, -1, root, null));
     }
     private void truncateTail(long offset) throws IOException {
         wal.truncate(offset); wal.force(true);

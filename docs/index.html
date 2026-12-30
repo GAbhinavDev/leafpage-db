@@ -39,6 +39,7 @@
   <section aria-labelledby="recovery-title">
     <h2 id="recovery-title">Interrupted commit, then reopen</h2>
     <p>These are generic page-store frames, not a B+ tree. Two independent process-halt tests start with an acknowledged frame: root #0, page #0 = “old”. A child then attempts a new frame: page #0 = “new”, page #1 = “root”, root #1. It halts before that commit returns. These are observations from the generated test, not a power-loss experiment.</p>
+    <p>Step through the actual recovery callbacks recorded after each page write, root update, truncation and final force. These are generic page-store frames, not a tree rebuild.</p>
     <div id="recovery" class="recovery"></div>
     <p class="note">The first halt leaves a short WAL tail; reopening truncates it. The second halt follows WAL force and the page #0 write, before page #1 is written. Reopening replays the complete frame. A complete but unacknowledged frame may also recover in other halt points. Root is reconstructed from WAL; do not infer power-loss guarantees from these process halts.</p>
   </section>

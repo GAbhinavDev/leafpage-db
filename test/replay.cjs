@@ -10,6 +10,7 @@ class Element {
   }
   replaceChildren(...nodes) { this.children = nodes; }
   addEventListener(event, fn) { this.listeners[event] = fn; }
+  setAttribute(name, value) { this[name] = value; }
   change(value) { this.value = value; this.listeners.change(); }
 }
 const ids = Object.fromEntries(['height', 'root', 'range', 'cache', 'path', 'predicate', 'metrics', 'sequence', 'pages', 'recovery'].map(id => [id, new Element(['range', 'cache', 'path'].includes(id) ? 'select' : 'div')]));
@@ -27,6 +28,15 @@ context.window.RECOVERY_RUN.forEach((r, i) => {
   assert.equal(c[0].textContent, 'Halt: ' + r.hook);
   assert.ok(c[1].textContent.includes('raw page #0 = ' + r.raw0 + ', #1 = ' + r.raw1));
   assert.ok(c[2].textContent.includes('root #' + r.root + ', page #0 = ' + r.page0 + ', #1 = ' + r.page1));
+  const [previous, next] = c[3].children, status = c[4];
+  assert.equal(previous.disabled, true);
+  r.events.forEach((event, j) => {
+    assert.equal(status.textContent, 'Recovery action ' + (j + 1) + ' / ' + r.events.length + ': ' + event);
+    if (j + 1 < r.events.length) next.listeners.click();
+  });
+  assert.equal(next.disabled, true);
+  previous.listeners.click();
+  assert.ok(status.textContent.endsWith(r.events[r.events.length - 2]));
 });
 for (let i = 0; i < data.cases.length; i++) {
   ids.range.change(String(i));
