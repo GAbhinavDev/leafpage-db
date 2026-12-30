@@ -6,6 +6,7 @@ case "${1:-test}" in
         mkdir -p build
         javac --release 21 -d build src/leafpage/*.java test/leafpage/*.java
         java -cp build leafpage.LeafPageChecks
+        java -cp build leafpage.MemoryTreeChecks
         ;;
     *) echo "usage: sh run test" >&2; exit 2 ;;
 esac
