@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+case "${1:-test}" in
+    test)
+        mkdir -p build
+        javac --release 21 -d build src/leafpage/*.java test/leafpage/*.java
+        java -cp build leafpage.LeafPageChecks
+        ;;
+    *) echo "usage: sh run test" >&2; exit 2 ;;
+esac
