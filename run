@@ -7,6 +7,7 @@ case "${1:-test}" in
         javac --release 21 -d build src/leafpage/*.java test/leafpage/*.java
         java -cp build leafpage.LeafPageChecks
         java -cp build leafpage.InternalPageChecks
+        java -cp build leafpage.WalFrameChecks
         java -cp build leafpage.MemoryTreeChecks
         ;;
     *) echo "usage: sh run test" >&2; exit 2 ;;

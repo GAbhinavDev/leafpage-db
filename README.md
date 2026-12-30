@@ -27,3 +27,6 @@ Disk-backed allocation and tree pages, write-ahead log and recovery, SQL, physic
 ## Internal page codec (version 1)
 
 A distinct magic, version and child count precede the first nonnegative child ID, followed by increasing 32-bit separators and their right-child IDs. One to 510 distinct child IDs fit. Padding is zero and the final four bytes hold CRC32C. Decoding checks those local constraints and rejects corruption; it cannot validate child pages, separator minima, ownership or cycles. The volatile tree does not yet use this codec. The internal codec test covers both capacity boundaries, one flipped bit at every byte, malformed pages with recomputed checksums, and 1000 seeded roundtrips.
+
+## Transaction frame prototype
+`WalFrame` is a pure codec for a bounded batch of up to 64 distinct page images and a root ID. It checks a length/complement and CRC32C-protected header before allocating, validates both frame and page checksums and rejects malformed pages. A full frame has its own CRC32C; it is not a cryptographic authenticity check. `sh run test` tests every cut and single-bit flip of one two-page frame, malformed fields and defensive copies. This is format work only: it does not write a WAL, commit a transaction, recover a tree or guarantee durability.
