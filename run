@@ -8,6 +8,7 @@ case "${1:-test}" in
         java -cp build leafpage.LeafPageChecks
         java -cp build leafpage.InternalPageChecks
         java -cp build leafpage.WalFrameChecks
+        java -cp build leafpage.PageStoreChecks
         java -cp build leafpage.MemoryTreeChecks
         ;;
     *) echo "usage: sh run test" >&2; exit 2 ;;
