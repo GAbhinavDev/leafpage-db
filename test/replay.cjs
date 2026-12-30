@@ -12,14 +12,22 @@ class Element {
   addEventListener(event, fn) { this.listeners[event] = fn; }
   change(value) { this.value = value; this.listeners.change(); }
 }
-const ids = Object.fromEntries(['height', 'root', 'range', 'cache', 'path', 'predicate', 'metrics', 'sequence', 'pages'].map(id => [id, new Element(['range', 'cache', 'path'].includes(id) ? 'select' : 'div')]));
+const ids = Object.fromEntries(['height', 'root', 'range', 'cache', 'path', 'predicate', 'metrics', 'sequence', 'pages', 'recovery'].map(id => [id, new Element(['range', 'cache', 'path'].includes(id) ? 'select' : 'div')]));
 ids.cache.value = 'cold'; ids.path.value = 'index';
 const document = { getElementById: id => ids[id], createElement: tag => new Element(tag) };
 const context = vm.createContext({ window: {}, document });
 vm.runInContext(fs.readFileSync('docs/run.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('docs/recovery.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('docs/app.js', 'utf8'), context);
 const data = context.window.LEAF_RUN;
 assert.equal(ids.range.children.length, data.cases.length);
+assert.equal(ids.recovery.children.length, context.window.RECOVERY_RUN.length);
+context.window.RECOVERY_RUN.forEach((r, i) => {
+  const c = ids.recovery.children[i].children;
+  assert.equal(c[0].textContent, 'Halt: ' + r.hook);
+  assert.ok(c[1].textContent.includes('raw page #0 = ' + r.raw0 + ', #1 = ' + r.raw1));
+  assert.ok(c[2].textContent.includes('root #' + r.root + ', page #0 = ' + r.page0 + ', #1 = ' + r.page1));
+});
 for (let i = 0; i < data.cases.length; i++) {
   ids.range.change(String(i));
   for (const cache of ['cold', 'warm']) {

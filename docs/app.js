@@ -47,3 +47,14 @@ function render() {
 }
 for (const control of [range, cache, path]) control.addEventListener('change', render);
 render();
+for (const observation of window.RECOVERY_RUN) {
+  const card = document.createElement('article'); card.className = 'recovery-card';
+  const title = document.createElement('h3'); title.textContent = 'Halt: ' + observation.hook; card.append(title);
+  const before = document.createElement('p');
+  before.textContent = 'At halt — WAL ' + observation.walAtHalt + ' bytes (was ' + observation.walBefore + '); raw page #0 = ' + observation.raw0 + ', #1 = ' + observation.raw1 + '.';
+  card.append(before);
+  const after = document.createElement('p');
+  after.textContent = 'After reopen — WAL ' + observation.walAfter + ' bytes; root #' + observation.root + ', page #0 = ' + observation.page0 + ', #1 = ' + observation.page1 + '.';
+  card.append(after);
+  byId('recovery').append(card);
+}

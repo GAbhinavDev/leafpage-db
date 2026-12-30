@@ -17,6 +17,7 @@ case "${1:-test}" in
         sh "$0" test
         mkdir -p docs
         java -cp build leafpage.Experiment docs/run.js
+        java -cp build leafpage.RecoveryExperiment docs/recovery.js
         node test/replay.cjs
         ;;
     *) echo "usage: sh run [test|experiment]" >&2; exit 2 ;;

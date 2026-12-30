@@ -36,13 +36,20 @@
     <p id="sequence" class="sequence" aria-live="polite"></p>
     <div id="pages" class="pages"></div>
   </section>
+  <section aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Interrupted commit, then reopen</h2>
+    <p>These are generic page-store frames, not a B+ tree. Two independent process-halt tests start with an acknowledged frame: root #0, page #0 = “old”. A child then attempts a new frame: page #0 = “new”, page #1 = “root”, root #1. It halts before that commit returns. These are observations from the generated test, not a power-loss experiment.</p>
+    <div id="recovery" class="recovery"></div>
+    <p class="note">The first halt leaves a short WAL tail; reopening truncates it. The second halt follows WAL force and the page #0 write, before page #1 is written. Reopening replays the complete frame. A complete but unacknowledged frame may also recover in other halt points. Root is reconstructed from WAL; do not infer power-loss guarantees from these process halts.</p>
+  </section>
   <section class="note" aria-labelledby="limits-title">
     <h2 id="limits-title">What this shows — and does not</h2>
-    <p>The selective range can avoid unrelated leaves; an all-row index traversal adds branch visits. That is a structural tradeoff, not a measured general latency crossover. The snapshot has a 64-page transaction ceiling and is not a mutable SQL database. The separate test suite compares ordered results with SQLite and checks recovery of page-store frames.</p>
+    <p>The selective range can avoid unrelated leaves; an all-row index traversal adds branch visits. That is a structural tradeoff, not a measured general latency crossover. The snapshot has a 64-page transaction ceiling and is not a mutable SQL database. The separate test suite compares ordered results with SQLite and checks additional recovery boundaries.</p>
     <p>Regenerate with <code>sh run experiment</code>. No network request is made by this page.</p>
   </section>
 </main>
 <script src="run.js"></script>
+<script src="recovery.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
