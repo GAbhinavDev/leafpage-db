@@ -1,0 +1,34 @@
+:root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; color: #152d2b; background: #edf3ef; }
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.55; }
+main { max-width: 1080px; margin: auto; padding: 48px 28px 80px; }
+header { max-width: 760px; padding-bottom: 26px; }
+.eyebrow { color: #216b5b; font-size: .78rem; font-weight: 750; letter-spacing: .14em; }
+h1 { font-size: clamp(2.7rem, 6vw, 4.5rem); letter-spacing: -.045em; line-height: 1.04; margin: 12px 0 20px; }
+.lede { color: #3e5954; font-size: 1.15rem; }
+h2 { letter-spacing: -.025em; margin: 0 0 14px; font-size: 1.65rem; }
+section:not(.intro) { background: #fff; border: 1px solid #d9e4dc; border-radius: 18px; padding: 28px; margin: 20px 0; }
+.intro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.intro div { background: #133f37; color: #fff; border-radius: 14px; padding: 18px; }
+.intro strong, .intro span { display: block; }
+.intro strong { font-size: 1.7rem; }
+.intro span { color: #c3e1d6; font-size: .85rem; }
+.controls { display: flex; gap: 16px; flex-wrap: wrap; }
+label { font-size: .85rem; font-weight: 700; display: grid; gap: 6px; }
+select { font: inherit; color: #163b34; background: #f5faf7; border: 1px solid #9db9aa; border-radius: 8px; padding: 9px 32px 9px 10px; }
+select:focus-visible { outline: 3px solid #d57b24; outline-offset: 2px; }
+.muted, .note { color: #506660; }
+.note { font-size: .91rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 480px; text-align: left; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #e3ece5; }
+thead th { background: #e6f2eb; color: #194b3f; }
+tbody th { font-weight: 600; }
+.sequence { background: #edf7f1; border-left: 4px solid #268061; padding: 12px; overflow-wrap: anywhere; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 9px; }
+.page { border: 1px solid #d3e0d6; border-radius: 10px; padding: 11px; font-size: .82rem; background: #f8faf8; color: #536760; }
+.page.visited { background: #d9f1e1; border: 2px solid #23835e; color: #153c31; padding: 10px; }
+.page strong, .page span { display: block; }
+.page strong { color: #163d32; font-size: .96rem; }
+code { background: #e6efea; padding: 2px 5px; border-radius: 4px; }
+@media (max-width: 650px) { main { padding: 28px 16px 60px; } .intro { grid-template-columns: repeat(2, 1fr); } section:not(.intro) { padding: 20px; } }

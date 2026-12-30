@@ -46,3 +46,11 @@ There is no checkpoint or log truncation after successful transactions: the WAL 
 The tests build 2,002 rows including integer boundaries, compare 500 fixed-seed ranges through both paths with a `TreeMap`, repeat after a normal reopen, check an empty tree and rejection before commit, inspect cache accounting and generation invalidation, and inject an orphan page with a valid checksum to exercise ownership verification. One selective query checks fewer file-read calls for the index than the scan; it is not a general latency claim. The page-store halt tests exercise generic frames separately, not an interrupted bulk-tree build or power loss.
 
 SQLite is used only in tests. Three fixed datasets (128 and 1,400 uniformly spaced keys, and 1,400 keys with 90% dense and 10% sparse) are loaded independently into SQLite and the bulk tree. Twelve inclusive ranges per dataset compare complete ordered key/value results through both scan and index paths. Values are synthetic ASCII; this is not a SQLite performance or durability comparison. The test fails if sqlite3 is unavailable.
+
+## Local page experiment
+
+Run `sh run experiment`, then open `docs/index.html`. The command runs the checks and exports decoded page summaries and actual scan/index observations from a verified 1,400-row uniform snapshot. Four fixed inclusive ranges cover one row to all rows. Both query paths must match the complete expected row list before export. The page shows ordered visits, unique pages, buffer hits, file-read calls and one elapsed sample for a cleared or immediately repeated query in an eight-page LRU.
+
+Clearing the application buffer does not clear the operating-system cache; file-read calls are not physical disk reads. Single timings vary with the environment and are not a benchmark. The all-row traversal adds branch visits in this dataset while the selective traversal avoids unrelated leaves; this is a structural comparison, not a general latency crossover. The renderer is local and makes no network requests. It does not replay recovery or make this immutable, bounded snapshot into a mutable SQL database.
+
+The experiment command also checks the renderer against the export with a Node DOM test double (Node is required for this step). It is not a substitute for browser testing.
