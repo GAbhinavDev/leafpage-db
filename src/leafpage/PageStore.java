@@ -18,6 +18,7 @@ public final class PageStore implements AutoCloseable {
     private FileLock lock;
     private final Set<Integer> known = new HashSet<>();
     private int root = -1;
+    private long generation;
     private boolean closed, poisoned;
     private PageStore(Path directory) { this.directory = directory; }
 
@@ -41,6 +42,8 @@ public final class PageStore implements AutoCloseable {
         }
     }
     public synchronized int root() { ensure(); return root; }
+    synchronized Set<Integer> pageIds() { ensure(); return Set.copyOf(known); }
+    synchronized long generation() { ensure(); return generation; }
     public synchronized byte[] read(int id) throws IOException {
         ensure(); checkId(id);
         if (!known.contains(id)) throw new IOException("unknown page " + id);
@@ -74,7 +77,7 @@ public final class PageStore implements AutoCloseable {
                 hook.at("after-page-" + update.id());
             }
             hook.at("before-root");
-            root = frame.root();
+            root = frame.root(); generation++;
             hook.at("after-root");
         } catch (IOException | RuntimeException e) {
             poisoned = true;
@@ -102,7 +105,7 @@ public final class PageStore implements AutoCloseable {
                 writeFully(pages, (long) update.id() * SIZE, update.image());
                 known.add(update.id());
             }
-            root = frame.root();
+            root = frame.root(); generation++;
             offset += length;
         }
         pages.force(true);

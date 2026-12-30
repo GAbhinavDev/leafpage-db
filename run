@@ -10,6 +10,7 @@ case "${1:-test}" in
         java -cp build leafpage.WalFrameChecks
         java -cp build leafpage.PageStoreChecks
         java -cp build leafpage.MemoryTreeChecks
+        java -cp build leafpage.BulkTreeChecks
         ;;
     *) echo "usage: sh run test" >&2; exit 2 ;;
 esac

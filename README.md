@@ -22,7 +22,7 @@ Tests compare both selection paths with a TreeMap after 10,000 seeded shuffled i
 
 ## Not implemented
 
-Disk-backed allocation and tree pages, write-ahead log and recovery, SQL, physical-read instrumentation, benchmarks and the browser replay remain. No remote or deployment is configured.
+Mutable disk-backed tree operations, SQL, a benchmark and browser replay remain. No remote or deployment is configured.
 
 ## Internal page codec (version 1)
 
@@ -37,3 +37,10 @@ A distinct magic, version and child count precede the first nonnegative child ID
 The test halts child JVMs at 11 points around log writes and force, two page writes and the root update, then reopens twice and checks the old or new batch. It also checks partial-tail versus full-record corruption, replays over a damaged data page, and probes the OS lock after a duplicate symlink-path open is rejected. These are process-halt tests on the local OS, not simulated power loss or a proof of storage ordering. The implementation assumes a filesystem that honors `force`, cooperative exclusive access and no external tampering. Directory entries are not explicitly synced, so initial creation is not a power-failure guarantee. Path aliases beyond resolved directory symlinks, including hard links and extra same-JVM channels to the WAL, are unsupported.
 
 There is no checkpoint or log truncation after successful transactions: the WAL grows without bound and recovery replays all of it. The store does not validate tree links, ownership or depth, and is not yet wired to the volatile tree. It is an experimental page transaction layer, not a finished database.
+
+## Immutable bulk page tree prototype
+`BulkTree` builds sorted, unique integer-key rows into linked checked leaf pages and checked internal pages in one `PageStore` frame. It rejects invalid rows, fanout outside 3–510, and datasets exceeding the 64-page frame before committing. The empty tree is a single leaf. It only builds into an empty store: there are no incremental inserts, deletes, splits, checkpoints, SQL, or multi-frame builds. It is not the mutable volatile prototype above.
+
+`select` either scans the leaf chain from page zero or descends separators then follows links for an inclusive range. Results include visited page IDs, LRU hits, calls to `PageStore.read`, and elapsed nanoseconds. A file-read call is not necessarily a physical disk read: the OS may cache it. The optional 0–64-page cache is per tree object and clears when capacity or store generation changes; it does not model an OS cache. `verify` explicitly walks the tree and checks ownership, depth, separators, ordering and leaf links. It is not automatically run for each query, and arbitrary direct `PageStore` commits can violate tree invariants. The store assumptions and recovery limits above still apply.
+
+The tests build 2,002 rows including integer boundaries, compare 500 fixed-seed ranges through both paths with a `TreeMap`, repeat after a normal reopen, check an empty tree and rejection before commit, inspect cache accounting and generation invalidation, and inject an orphan page with a valid checksum to exercise ownership verification. One selective query checks fewer file-read calls for the index than the scan; it is not a general latency claim. The page-store halt tests exercise generic frames separately, not an interrupted bulk-tree build or power loss.
