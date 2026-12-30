@@ -1,10 +1,10 @@
 # LeafPage
 
-An early local foundation for an embedded Java 21 database experiment. This repository contains a checked 4 KiB leaf codec and a volatile B+ tree prototype; it is not yet a database.
+An early Java 21 storage experiment: checked page codecs, a volatile B+ tree, a redo page store and a bounded immutable page tree. It is not a finished database.
 
 ## Run
 
-With JDK 21 or newer, run `sh run test`. No dependencies are downloaded. The tests use a temporary page file, delete it, and compile to the ignored `build/` directory.
+With JDK 21 or newer and sqlite3 on PATH, run `sh run test`. No dependencies are downloaded. Tests use temporary files and compile to the ignored `build` directory.
 
 ## Page format (version 1)
 
@@ -44,3 +44,5 @@ There is no checkpoint or log truncation after successful transactions: the WAL 
 `select` either scans the leaf chain from page zero or descends separators then follows links for an inclusive range. Results include visited page IDs, LRU hits, calls to `PageStore.read`, and elapsed nanoseconds. A file-read call is not necessarily a physical disk read: the OS may cache it. The optional 0–64-page cache is per tree object and clears when capacity or store generation changes; it does not model an OS cache. `verify` explicitly walks the tree and checks ownership, depth, separators, ordering and leaf links. It is not automatically run for each query, and arbitrary direct `PageStore` commits can violate tree invariants. The store assumptions and recovery limits above still apply.
 
 The tests build 2,002 rows including integer boundaries, compare 500 fixed-seed ranges through both paths with a `TreeMap`, repeat after a normal reopen, check an empty tree and rejection before commit, inspect cache accounting and generation invalidation, and inject an orphan page with a valid checksum to exercise ownership verification. One selective query checks fewer file-read calls for the index than the scan; it is not a general latency claim. The page-store halt tests exercise generic frames separately, not an interrupted bulk-tree build or power loss.
+
+SQLite is used only in tests. Three fixed datasets (128 and 1,400 uniformly spaced keys, and 1,400 keys with 90% dense and 10% sparse) are loaded independently into SQLite and the bulk tree. Twelve inclusive ranges per dataset compare complete ordered key/value results through both scan and index paths. Values are synthetic ASCII; this is not a SQLite performance or durability comparison. The test fails if sqlite3 is unavailable.
