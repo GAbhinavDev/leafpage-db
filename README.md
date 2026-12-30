@@ -23,3 +23,7 @@ Tests compare both selection paths with a TreeMap after 10,000 seeded shuffled i
 ## Not implemented
 
 Disk-backed allocation and tree pages, write-ahead log and recovery, SQL, physical-read instrumentation, benchmarks and the browser replay remain. No remote or deployment is configured.
+
+## Internal page codec (version 1)
+
+A distinct magic, version and child count precede the first nonnegative child ID, followed by increasing 32-bit separators and their right-child IDs. One to 510 distinct child IDs fit. Padding is zero and the final four bytes hold CRC32C. Decoding checks those local constraints and rejects corruption; it cannot validate child pages, separator minima, ownership or cycles. The volatile tree does not yet use this codec. The internal codec test covers both capacity boundaries, one flipped bit at every byte, malformed pages with recomputed checksums, and 1000 seeded roundtrips.
